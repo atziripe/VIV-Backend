@@ -106,7 +106,11 @@ type WeeklyPlanDayDetail struct {
 
 	DurationMinutes int
 	// DurationIsEstimated is true when DurationMinutes came from
-	// assumedSecondsPerSet rather than author-specified content.
+	// assumedSecondsPerSet rather than author-specified content — true
+	// for both the old mesocycle-pinned path and the real VIV-112
+	// Strength assembly path (computed from each exercise's real Sets/
+	// RestSeconds, same formula as the old path), false only for
+	// session-library days, whose DurationMinutes is author-specified.
 	DurationIsEstimated bool
 
 	// Warmup/Cooldown come from the session library for session-library
@@ -270,6 +274,7 @@ func (uc *GetWeeklyPlanDayUseCase) Execute(ctx context.Context, in GetWeeklyPlan
 		for _, tc := range sb.TierChanges {
 			detail.StrengthTierChanges = append(detail.StrengthTierChanges, WeeklyPlanTierChange{Lever: tc.Lever, Detail: tc.Detail})
 		}
+		strengthTotalSeconds := 0
 		for _, e := range sb.Exercises {
 			detail.MainExercises = append(detail.MainExercises, WeeklyPlanDayExercise{
 				ID:               e.ExerciseID,
@@ -281,7 +286,10 @@ func (uc *GetWeeklyPlanDayUseCase) Execute(ctx context.Context, in GetWeeklyPlan
 				Equipment:        e.Equipment,
 				PrescriptionText: e.PrescriptionText,
 			})
+			strengthTotalSeconds += e.Sets * (e.RestSeconds + assumedSecondsPerSet)
 		}
+		detail.DurationMinutes = (strengthTotalSeconds + 30) / 60 // rounded to the nearest minute
+		detail.DurationIsEstimated = true
 		// Warmup/Cooldown come from day.Content.Warmup/Cooldown (set by
 		// usecase.selectStrengthBlock from this same AssembledSession) —
 		// applies_to_all_tiers is validated true at config load time, so
