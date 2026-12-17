@@ -242,6 +242,16 @@ func TestGetWeeklyPlanDay_StrengthBlockPath(t *testing.T) {
 	if d.StrengthRestSecondsStatus != "draft_not_reviewed_by_sport_scientist" {
 		t.Errorf("StrengthRestSecondsStatus = %q, want the config's provisional rest-seconds status to come through verbatim", d.StrengthRestSecondsStatus)
 	}
+	// DurationMinutes must not stay 0 for a real Strength assembly day —
+	// same assumedSecondsPerSet-based estimate as the old mesocycle-pinned
+	// path, computed from each exercise's real Sets/RestSeconds: 4*(90+45)
+	// + 3*(75+45) = 900s -> (900+30)/60 = 15 minutes.
+	if !d.DurationIsEstimated {
+		t.Error("expected DurationIsEstimated = true for a real Strength assembly day")
+	}
+	if d.DurationMinutes != 15 {
+		t.Errorf("DurationMinutes = %d, want 15", d.DurationMinutes)
+	}
 	if d.MainExercises[0].Reps != "" {
 		t.Errorf("expected Reps to stay empty for the Strength assembly path, got %+v", d.MainExercises[0])
 	}
